@@ -87,4 +87,19 @@ describe("sandbox skill mirroring", () => {
     },
     20_000,
   );
+
+  it("builds a skills prompt with <location> pointing inside the sandbox workspace", async () => {
+    const { buildWorkspaceSkillsPrompt } = await import("./skills/workspace.js");
+    const { context, workspaceDir } = await runContext("ro");
+
+    expect(context?.enabled).toBe(true);
+    // The prompt used during sandboxed runs is rebuilt against the sandbox
+    // workspace (see src/agents/pi-embedded-runner/run/attempt.ts and
+    // resolveSkillsPromptForRun's rebuildForWorkspace flag). Verify that the
+    // rebuilt prompt references a path the sandbox can actually read.
+    const sandboxWorkspace = context?.workspaceDir ?? "";
+    const prompt = buildWorkspaceSkillsPrompt(sandboxWorkspace);
+    expect(prompt).toContain(path.join(sandboxWorkspace, "skills", "demo-skill"));
+    expect(prompt).not.toContain(path.join(workspaceDir, "skills", "demo-skill"));
+  }, 20_000);
 });

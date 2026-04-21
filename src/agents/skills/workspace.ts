@@ -559,6 +559,16 @@ function loadSkillEntries(
     source: "openclaw-managed",
   });
   const osHomeDir = resolveUserHomeDir();
+  // Personal Claude skills dir (~/.claude/skills). Loaded below personal
+  // ~/.agents/skills so ~/.agents wins for identically-named skills, matching
+  // the convention that ~/.agents/skills is the canonical personal skill home.
+  const personalClaudeSkillsDir = osHomeDir
+    ? path.resolve(osHomeDir, ".claude", "skills")
+    : path.resolve(".claude", "skills");
+  const personalClaudeSkills = loadSkills({
+    dir: personalClaudeSkillsDir,
+    source: "claude-skills-personal",
+  });
   const personalAgentsSkillsDir = osHomeDir
     ? path.resolve(osHomeDir, ".agents", "skills")
     : path.resolve(".agents", "skills");
@@ -577,7 +587,9 @@ function loadSkillEntries(
   });
 
   const merged = new Map<string, LoadedSkillRecord>();
-  // Precedence: extra < bundled < managed < agents-skills-personal < agents-skills-project < workspace
+  // Precedence (lowest -> highest):
+  // extra < bundled < managed < claude-skills-personal < agents-skills-personal
+  // < agents-skills-project < workspace
   for (const record of extraSkills) {
     merged.set(record.skill.name, record);
   }
@@ -585,6 +597,9 @@ function loadSkillEntries(
     merged.set(record.skill.name, record);
   }
   for (const record of managedSkills) {
+    merged.set(record.skill.name, record);
+  }
+  for (const record of personalClaudeSkills) {
     merged.set(record.skill.name, record);
   }
   for (const record of personalAgentsSkills) {
@@ -817,20 +832,29 @@ export function resolveSkillsPromptForRun(params: {
   config?: OpenClawConfig;
   workspaceDir: string;
   agentId?: string;
+  /**
+   * When true, rebuild the prompt from `workspaceDir` and ignore any cached
+   * snapshot prompt. Used for sandboxed runs whose effective workspace differs
+   * from the one the snapshot was built against; cached `<location>` paths
+   * would otherwise point at host paths the sandboxed agent cannot read.
+   */
+  rebuildForWorkspace?: boolean;
 }): string {
-  const snapshotPrompt = params.skillsSnapshot?.prompt?.trim();
-  if (snapshotPrompt) {
-    return snapshotPrompt;
+  if (!params.rebuildForWorkspace) {
+    const snapshotPrompt = params.skillsSnapshot?.prompt?.trim();
+    if (snapshotPrompt) {
+      return snapshotPrompt;
+    }
   }
-  if (params.entries && params.entries.length > 0) {
-    const prompt = buildWorkspaceSkillsPrompt(params.workspaceDir, {
-      entries: params.entries,
-      config: params.config,
-      agentId: params.agentId,
-    });
-    return prompt.trim() ? prompt : "";
-  }
-  return "";
+  const prompt = buildWorkspaceSkillsPrompt(params.workspaceDir, {
+    entries:
+      params.entries && params.entries.length > 0 && !params.rebuildForWorkspace
+        ? params.entries
+        : undefined,
+    config: params.config,
+    agentId: params.agentId,
+  });
+  return prompt.trim() ? prompt : "";
 }
 
 export function loadWorkspaceSkillEntries(

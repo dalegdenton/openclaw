@@ -151,4 +151,53 @@ describe("buildWorkspaceSkillsPrompt — .agents/skills/ directories", () => {
     expect(prompt).toContain("project-only");
     expect(prompt).toContain("workspace-only");
   });
+
+  it("loads personal ~/.claude/skills/ above managed and below ~/.agents/skills/", async () => {
+    const { workspaceDir, managedDir, bundledDir } = await createWorkspaceSkillDirs();
+
+    await writeSkill({
+      dir: path.join(managedDir, "shared-skill"),
+      name: "shared-skill",
+      description: "Managed version",
+    });
+    await writeSkill({
+      dir: path.join(fakeHome, ".claude", "skills", "shared-skill"),
+      name: "shared-skill",
+      description: "Claude personal version",
+    });
+
+    // ~/.claude/skills wins over managed
+    const prompt1 = buildSkillsPrompt(workspaceDir, managedDir, bundledDir);
+    expect(prompt1).toContain("Claude personal version");
+    expect(prompt1).not.toContain("Managed version");
+
+    // ~/.agents/skills wins over ~/.claude/skills
+    await writeSkill({
+      dir: path.join(fakeHome, ".agents", "skills", "shared-skill"),
+      name: "shared-skill",
+      description: "Agents personal version",
+    });
+    const prompt2 = buildSkillsPrompt(workspaceDir, managedDir, bundledDir);
+    expect(prompt2).toContain("Agents personal version");
+    expect(prompt2).not.toContain("Claude personal version");
+  });
+
+  it("loads unique skills from ~/.claude/skills/ alongside other sources", async () => {
+    const { workspaceDir, managedDir, bundledDir } = await createWorkspaceSkillDirs();
+
+    await writeSkill({
+      dir: path.join(fakeHome, ".claude", "skills", "claude-only"),
+      name: "claude-only",
+      description: "Claude only skill",
+    });
+    await writeSkill({
+      dir: path.join(fakeHome, ".agents", "skills", "agents-only"),
+      name: "agents-only",
+      description: "Agents only skill",
+    });
+
+    const prompt = buildSkillsPrompt(workspaceDir, managedDir, bundledDir);
+    expect(prompt).toContain("claude-only");
+    expect(prompt).toContain("agents-only");
+  });
 });

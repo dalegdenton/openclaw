@@ -463,12 +463,22 @@ export async function runEmbeddedAttempt(
           config: params.config,
         });
 
+    // When the run is sandboxed with an isolated workspace, the cached session
+    // snapshot still holds host-absolute `<location>` paths for each skill.
+    // Those paths are not visible inside the sandbox — only the synced copies
+    // under <sandboxWorkspace>/skills/* are. Rebuild the prompt from the
+    // sandbox workspace so `<location>` reflects a path the sandboxed agent
+    // can actually `read`. See src/agents/sandbox/context.ts which runs
+    // `syncSkillsToWorkspace` before this point.
+    const isSandboxedIsolatedRun =
+      Boolean(sandbox?.enabled) && effectiveWorkspace !== resolvedWorkspace;
     const skillsPrompt = resolveSkillsPromptForRun({
       skillsSnapshot: params.skillsSnapshot,
       entries: shouldLoadSkillEntries ? skillEntries : undefined,
       config: params.config,
       workspaceDir: effectiveWorkspace,
       agentId: sessionAgentId,
+      rebuildForWorkspace: isSandboxedIsolatedRun,
     });
 
     const sessionLock = await acquireSessionWriteLock({

@@ -70,8 +70,8 @@ import {
   consumeCompactionSafeguardCancelReason,
   setCompactionSafeguardCancelReason,
 } from "../pi-hooks/compaction-safeguard-runtime.js";
-import { applyPiCompactionSettingsFromConfig } from "../pi-settings.js";
 import { createPreparedEmbeddedPiSettingsManager } from "../pi-project-settings.js";
+import { applyPiCompactionSettingsFromConfig } from "../pi-settings.js";
 import { createOpenClawCodingTools } from "../pi-tools.js";
 import { wrapStreamFnTextTransforms } from "../plugin-text-transforms.js";
 import { registerProviderStreamForModel } from "../provider-stream.js";
@@ -450,12 +450,19 @@ export async function compactEmbeddedPiSessionDirect(
           skills: skillEntries ?? [],
           config: params.config,
         });
+    // Sandbox runs need `<location>` paths rewritten to the sandbox workspace
+    // (see the matching comment in run/attempt.ts). Cached snapshots are built
+    // from the host workspace and would otherwise point at paths the sandbox
+    // can't read.
+    const isSandboxedIsolatedRun =
+      Boolean(sandbox?.enabled) && effectiveWorkspace !== resolvedWorkspace;
     const skillsPrompt = resolveSkillsPromptForRun({
       skillsSnapshot: params.skillsSnapshot,
       entries: shouldLoadSkillEntries ? skillEntries : undefined,
       config: params.config,
       workspaceDir: effectiveWorkspace,
       agentId: effectiveSkillAgentId,
+      rebuildForWorkspace: isSandboxedIsolatedRun,
     });
 
     const sessionLabel = params.sessionKey ?? params.sessionId;

@@ -164,7 +164,13 @@ export type SlackAccountConfig = {
   reactionNotifications?: SlackReactionNotificationMode;
   /** Allowlist for reaction notifications when mode is allowlist. */
   reactionAllowlist?: Array<string | number>;
-  /** Control reply threading when reply tags are present (off|first|all|batched). */
+  /**
+   * Control reply threading for outbound Slack messages (off|first|all|batched).
+   * Default: "all" — every reply (including @mentions in channels) is posted
+   * as a thread reply under the triggering message instead of as a new
+   * channel post. Set "off" to post as new channel messages, or "first" to
+   * thread only the first reply in a turn.
+   */
   replyToMode?: ReplyToMode;
   /**
    * Optional per-chat-type reply threading overrides.

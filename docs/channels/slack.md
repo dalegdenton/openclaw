@@ -699,7 +699,7 @@ Current Slack message actions include `send`, `upload-file`, `download-file`, `r
 
 Reply threading controls:
 
-- `channels.slack.replyToMode`: `off|first|all|batched` (default `off`)
+- `channels.slack.replyToMode`: `off|first|all|batched` (default `all`). With the default, every Slack reply, including responses to channel `@mentions`, is posted as a thread reply under the triggering message instead of as a new channel post.
 - `channels.slack.replyToModeByChatType`: per `direct|group|channel`
 - legacy fallback for direct chats: `channels.slack.dm.replyToMode`
 

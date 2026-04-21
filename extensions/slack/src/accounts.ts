@@ -149,10 +149,14 @@ export function resolveSlackReplyToMode(
 ): "off" | "first" | "all" | "batched" {
   const normalized = normalizeChatType(chatType ?? undefined);
   if (normalized && account.replyToModeByChatType?.[normalized] !== undefined) {
-    return account.replyToModeByChatType[normalized] ?? "off";
+    return account.replyToModeByChatType[normalized] ?? "all";
   }
   if (normalized === "direct" && account.dm?.replyToMode !== undefined) {
     return account.dm.replyToMode;
   }
-  return account.replyToMode ?? "off";
+  // Default to "all" so Slack replies (including @mentions in channels) always
+  // land in a thread under the triggering message instead of as new channel
+  // posts. Operators can opt out via channels.slack.replyToMode="off" (or per
+  // chat type via replyToModeByChatType).
+  return account.replyToMode ?? "all";
 }

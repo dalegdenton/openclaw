@@ -136,13 +136,13 @@ describe("buildSlackThreadingToolContext", () => {
     expect(result.replyToMode).toBe("first");
   });
 
-  it("defaults to off when no replyToMode is configured", () => {
+  it("defaults to all when no replyToMode is configured so Slack replies always thread", () => {
     const result = buildSlackThreadingToolContext({
       cfg: emptyCfg,
       accountId: null,
       context: { ChatType: "direct" },
     });
-    expect(result.replyToMode).toBe("off");
+    expect(result.replyToMode).toBe("all");
   });
 
   it("extracts currentChannelId from channel: prefixed To", () => {
